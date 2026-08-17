@@ -7,11 +7,13 @@ import Dashboard from './components/pages/Dashboard';
 import AuthenticationSetup from './components/pages/AuthenticationSetup';
 import OperationsCenter from './components/pages/OperationsCenter';
 import ApiHelp from './components/pages/ApiHelp';
+import SecurityWarning from './components/common/SecurityWarning';
 
 function App() {
   return (
     <QuickBooksProvider>
       <Router>
+        <SecurityWarning />
         <div className="flex h-screen bg-gray-100">
           <Sidebar />
           <div className="flex-1 flex flex-col overflow-hidden">

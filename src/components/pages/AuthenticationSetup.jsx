@@ -15,12 +15,24 @@ const AuthenticationSetup = () => {
     setLocalAuth(auth);
   }, [auth]);
 
+  // Sanitize input to prevent XSS
+  const sanitizeInput = (value) => {
+    // Remove potentially dangerous characters and scripts
+    // This is basic sanitization - in production, use a library like DOMPurify
+    return value
+      .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
+      .replace(/javascript:/gi, '')
+      .replace(/on\w+\s*=/gi, '')
+      .trim();
+  };
+
   // Handle input changes
   const handleChange = (e) => {
     const { name, value } = e.target;
+    const sanitizedValue = sanitizeInput(value);
     setLocalAuth((prev) => ({
       ...prev,
-      [name]: value
+      [name]: sanitizedValue
     }));
   };
 
@@ -94,6 +106,23 @@ const AuthenticationSetup = () => {
   return (
     <div className="bg-white rounded-lg shadow-md max-w-5xl mx-auto">
       <div className="p-6">
+        <div className="mb-6 bg-yellow-50 border-l-4 border-yellow-400 p-4">
+          <div className="flex">
+            <div className="flex-shrink-0">
+              <svg className="h-5 w-5 text-yellow-400" viewBox="0 0 20 20" fill="currentColor">
+                <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+              </svg>
+            </div>
+            <div className="ml-3">
+              <p className="text-sm text-yellow-700">
+                <strong>Security Warning:</strong> This page stores credentials in browser localStorage for development purposes only. 
+                This is NOT secure for production. Never enter production credentials here. 
+                See <a href="https://github.com/nexusct/quickbooks-integration-dashboard/blob/main/SECURITY.md" className="underline font-semibold" target="_blank" rel="noopener noreferrer">SECURITY.md</a> for production-ready authentication patterns.
+              </p>
+            </div>
+          </div>
+        </div>
+        
         <h2 className="text-xl font-bold mb-6">OAuth 2.0 Authentication Configuration</h2>
         
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
@@ -109,14 +138,21 @@ const AuthenticationSetup = () => {
           </div>
           
           <div className="mb-4">
-            <label className="block text-sm font-medium text-gray-700 mb-1">Client Secret</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Client Secret
+              <span className="ml-2 text-xs text-red-600 font-normal">⚠️ Never use in production frontend!</span>
+            </label>
             <input
               type="password"
               name="clientSecret"
               value={localAuth.clientSecret}
               onChange={handleChange}
               className="w-full p-2 border border-gray-300 rounded-md"
+              placeholder="For development only - keep this secure"
             />
+            <p className="mt-1 text-xs text-gray-500">
+              Client Secret must only be stored on your backend server in production
+            </p>
           </div>
           
           <div className="mb-4">

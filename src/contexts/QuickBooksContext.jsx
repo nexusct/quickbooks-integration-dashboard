@@ -35,10 +35,22 @@ export const QuickBooksProvider = ({ children }) => {
 
   // Load saved auth on context mount
   useEffect(() => {
+    // WARNING: localStorage is not secure for production!
+    // This is for development/demo purposes only.
+    // In production, use secure HTTP-only cookies and server-side session storage.
+    // See SECURITY.md for details.
     const savedAuth = localStorage.getItem('qbo_auth');
     if (savedAuth) {
       try {
-        setAuth(JSON.parse(savedAuth));
+        const parsedAuth = JSON.parse(savedAuth);
+        // Warn if sensitive data is in localStorage
+        if (parsedAuth.clientSecret || parsedAuth.accessToken || parsedAuth.refreshToken) {
+          console.warn(
+            '⚠️ SECURITY WARNING: Sensitive credentials are stored in localStorage. ' +
+            'This is not secure for production use. See SECURITY.md for proper implementation.'
+          );
+        }
+        setAuth(parsedAuth);
       } catch (err) {
         console.error('Error loading saved auth:', err);
       }
@@ -100,7 +112,15 @@ export const QuickBooksProvider = ({ children }) => {
     }
     
     const scopes = 'com.intuit.quickbooks.accounting';
-    const state = Math.random().toString(36).substring(2, 15);
+    // Generate a cryptographically secure random state parameter for CSRF protection
+    const state = Array.from(crypto.getRandomValues(new Uint8Array(16)))
+      .map(b => b.toString(16).padStart(2, '0'))
+      .join('');
+    
+    // Store state in sessionStorage for validation (better than localStorage for short-lived data)
+    // Note: In production, validate state parameter on your backend server
+    sessionStorage.setItem('qbo_oauth_state', state);
+    
     const authUrl = `https://appcenter.intuit.com/connect/oauth2?client_id=${auth.clientId}&redirect_uri=${encodeURIComponent(auth.redirectUri)}&scope=${encodeURIComponent(scopes)}&response_type=code&state=${state}`;
     
     // Open the URL in a new tab
@@ -108,7 +128,7 @@ export const QuickBooksProvider = ({ children }) => {
     
     return { 
       success: true, 
-      message: 'Authorization URL opened in a new tab. After authorization, enter the tokens you receive.' 
+      message: 'Authorization URL opened in a new tab. After authorization, enter the tokens you receive. Remember to validate the state parameter!' 
     };
   }, [auth.clientId, auth.redirectUri]);
 
@@ -135,6 +155,29 @@ export const QuickBooksProvider = ({ children }) => {
         });
       }, 1500);
     });
+  }, []);
+
+  // Validate OAuth state parameter (CSRF protection)
+  const validateOAuthState = useCallback((receivedState) => {
+    const storedState = sessionStorage.getItem('qbo_oauth_state');
+    if (!storedState) {
+      return { 
+        valid: false, 
+        message: 'No stored state found. OAuth flow may have been initiated in a different session.' 
+      };
+    }
+    
+    if (receivedState !== storedState) {
+      return { 
+        valid: false, 
+        message: 'State parameter mismatch. Possible CSRF attack detected!' 
+      };
+    }
+    
+    // Clear the state after successful validation
+    sessionStorage.removeItem('qbo_oauth_state');
+    
+    return { valid: true, message: 'State validated successfully' };
   }, []);
 
   // Update authentication state
@@ -404,6 +447,7 @@ export const QuickBooksProvider = ({ children }) => {
         updateAuth,
         saveAuthInfo,
         generateAuthUrl,
+        validateOAuthState,
         refreshToken,
         executeOperation,
         operationsHistory,

@@ -1,0 +1,11 @@
+Contact: https://github.com/nexusct/quickbooks-integration-dashboard/security/advisories/new
+Expires: 2027-08-17T00:00:00.000Z
+Preferred-Languages: en
+Canonical: https://github.com/nexusct/quickbooks-integration-dashboard/blob/main/SECURITY.md
+
+# Security Policy
+
+Please report security vulnerabilities through GitHub Security Advisories or by contacting the repository maintainers.
+
+For detailed security information, see:
+https://github.com/nexusct/quickbooks-integration-dashboard/blob/main/SECURITY.md
